@@ -1,0 +1,77 @@
+# =============================================================
+# Acwad Learning Platform — Docker Compose
+# Services: app | postgres | redis
+# =============================================================
+
+version: '3.9'
+
+services:
+
+  # ── PostgreSQL 15 ────────────────────────────────────────────
+  postgres:
+    image: postgres:15-alpine
+    container_name: acwad_postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: acwad
+      POSTGRES_PASSWORD: acwad_password
+      POSTGRES_DB: acwad_db
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U acwad -d acwad_db"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # ── Redis 7 ──────────────────────────────────────────────────
+  redis:
+    image: redis:7-alpine
+    container_name: acwad_redis
+    restart: unless-stopped
+    command: redis-server --save 60 1 --loglevel warning
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # ── NestJS App ───────────────────────────────────────────────
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: production
+    container_name: acwad_app
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    env_file:
+      - .env
+    environment:
+      NODE_ENV: production
+      DATABASE_URL: postgresql://acwad:acwad_password@postgres:5432/acwad_db?schema=public
+      SHADOW_DATABASE_URL: postgresql://acwad:acwad_password@postgres:5432/acwad_shadow_db?schema=public
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    volumes:
+      - app_logs:/app/logs
+
+# ── Development override target ───────────────────────────────
+# Run with: docker compose -f docker-compose.yml -f docker-compose.dev.yml up
+
+volumes:
+  postgres_data:
+  redis_data:
+  app_logs:

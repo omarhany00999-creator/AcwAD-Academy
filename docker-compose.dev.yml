@@ -1,0 +1,37 @@
+# =============================================================
+# Acwad — Docker Compose DEV override
+# Usage: docker compose -f docker-compose.yml -f docker-compose.dev.yml up
+# =============================================================
+
+version: '3.9'
+
+services:
+
+  app:
+    build:
+      target: builder          # use builder stage (has devDeps + ts-node)
+    container_name: acwad_app_dev
+    command: npm run start:dev  # hot-reload via nest watch
+    environment:
+      NODE_ENV: development
+      LOG_LEVEL: debug
+    volumes:
+      - .:/app                  # mount source for live reload
+      - /app/node_modules       # anonymous volume keeps container node_modules
+
+  # Prisma Studio — visual DB browser on port 5555
+  prisma-studio:
+    image: node:20-alpine
+    container_name: acwad_prisma_studio
+    working_dir: /app
+    command: npx prisma studio --port 5555 --browser none
+    ports:
+      - "5555:5555"
+    env_file:
+      - .env
+    environment:
+      DATABASE_URL: postgresql://acwad:acwad_password@postgres:5432/acwad_db?schema=public
+    volumes:
+      - .:/app
+    depends_on:
+      - postgres

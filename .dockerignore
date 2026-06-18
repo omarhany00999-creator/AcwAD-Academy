@@ -1,0 +1,45 @@
+# =============================================================
+# Acwad — .dockerignore
+# =============================================================
+
+# Dependencies (reinstalled inside image)
+node_modules/
+npm-debug.log*
+
+# Build output (rebuilt inside image)
+dist/
+build/
+
+# Git
+.git/
+.gitignore
+
+# Environment files (passed via env_file / secrets)
+.env
+.env.*
+!.env.example
+
+# Logs
+logs/
+*.log
+
+# Test files
+test/
+coverage/
+jest.config.*
+
+# Editor & OS
+.vscode/
+.idea/
+*.DS_Store
+Thumbs.db
+
+# Docker files themselves
+Dockerfile*
+docker-compose*.yml
+
+# Prisma migrations (keep schema, exclude local migration state)
+# prisma/migrations/  ← keep this commented to include migrations
+
+# TypeScript source maps
+*.js.map
